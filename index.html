@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Turntable Shelf — The ApEd Lounge</title>
+<style>
+  :root{
+    --bg:#140d06; --panel:#1d130a; --panel2:#241708;
+    --gold:#e8c766; --gold-dim:#c9a227; --cream:#f4ecd9; --muted:#b3a888;
+    --line:rgba(200,162,39,.35);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--cream); font-family:Georgia,'Times New Roman',serif; line-height:1.5;}
+  .wrap{max-width:1080px; margin:0 auto; padding:28px 18px 56px;}
+  header{text-align:center; padding:18px 0 22px;}
+  .eyebrow{letter-spacing:.42em; font-size:.72rem; color:var(--gold); text-transform:uppercase;}
+  h1{font-size:clamp(2rem,6vw,3.2rem); font-weight:normal; margin:.35em 0 .3em; color:var(--cream);}
+  h1 em{color:var(--gold); font-style:normal;}
+  .sub{color:var(--muted); font-style:italic; max-width:560px; margin:0 auto;}
+  .rule{height:1px; background:linear-gradient(90deg,transparent,var(--gold-dim),transparent); margin:22px auto 0; max-width:640px;}
+
+  #stage{position:relative; width:100%; aspect-ratio:16/10; max-height:78vh; margin:26px auto 0;
+    border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#0d0805;
+    box-shadow:0 24px 60px rgba(0,0,0,.55);}
+  @media (max-width:640px){ #stage{aspect-ratio:4/5; max-height:none;} }
+  #scene{position:absolute; inset:0; touch-action:none; cursor:grab;}
+  #scene:active{cursor:grabbing;}
+  #scene canvas{display:block;}
+  .fallback{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:24px; color:var(--muted); font-style:italic;}
+  .info-card{position:absolute; left:14px; bottom:14px; max-width:min(420px,72%);
+    background:rgba(20,12,5,.82); border:1px solid var(--line); border-radius:10px;
+    padding:12px 16px; backdrop-filter:blur(3px);}
+  .info-card h2{color:var(--gold); font-size:1.25rem; letter-spacing:.14em; font-weight:normal;}
+  .info-card p{color:var(--cream); font-style:italic; font-size:.95rem; margin-top:2px;}
+  #spinBtn{position:absolute; right:14px; bottom:14px; background:rgba(20,12,5,.85); color:var(--gold);
+    border:1px solid var(--gold-dim); border-radius:10px; padding:11px 18px; font-family:inherit;
+    letter-spacing:.18em; font-size:.85rem; cursor:pointer;}
+  #spinBtn:hover{background:rgba(60,40,10,.9);}
+
+  .selector{display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin:22px 0 4px;}
+  .selector button{background:var(--panel); color:var(--muted); border:1px solid var(--line); border-radius:999px;
+    padding:12px 26px; font-family:inherit; letter-spacing:.22em; font-size:.85rem; cursor:pointer;}
+  .selector button.active{color:var(--gold); border-color:var(--gold); background:var(--panel2);}
+
+  .honest{border:1px dashed var(--gold-dim); border-radius:12px; padding:18px 22px; margin:26px auto 0;
+    max-width:760px; text-align:center; color:var(--muted); font-size:1rem;}
+  .honest strong{color:var(--gold); font-weight:normal;}
+
+  .shelf{margin-top:48px;}
+  .shelf h2{font-size:1.7rem; font-weight:normal; text-align:center;}
+  .shelf .shelf-sub{text-align:center; color:var(--muted); font-style:italic; margin:6px 0 24px;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:18px;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
+  .card img{width:100%; height:250px; object-fit:cover; display:block;}
+  .card .body{padding:14px 16px 18px;}
+  .card h3{font-weight:normal; font-size:1.15rem; margin-bottom:4px;}
+  .card p{color:var(--muted); font-size:.92rem;}
+  .tag{display:inline-block; margin-top:10px; font-size:.68rem; letter-spacing:.28em; color:var(--gold);
+    border:1px solid var(--line); border-radius:999px; padding:4px 10px;}
+  footer{text-align:center; color:var(--muted); font-size:.85rem; margin-top:44px; font-style:italic;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">The ApEd Lounge &middot; Est. On-Chain</div>
+    <h1>The Turntable <em>Shelf</em></h1>
+    <p class="sub">Three regulars, three stands, one slow rotation. Drag to look around the room.</p>
+    <div class="rule"></div>
+  </header>
+
+  <div id="stage">
+    <div id="scene"><div class="fallback" id="fallbackMsg">The 3D room is warming up&hellip;</div></div>
+    <div class="info-card" id="infoCard">
+      <h2 id="infoName">SILVERBACK</h2>
+      <p id="infoText">The host. Full-body portrait art, center stand.</p>
+    </div>
+    <button id="spinBtn" type="button">SPIN: ON</button>
+  </div>
+
+  <div class="selector" id="selector">
+    <button type="button" data-sel="0" class="active">SILVERBACK</button>
+    <button type="button" data-sel="1">BOILERPLATE</button>
+    <button type="button" data-sel="2">OBSIDIAN</button>
+  </div>
+
+  <div class="honest">
+    <strong>Honest label:</strong> the regulars are 2D artwork, presented as framed display
+    standees on 3D turntables. The stands, trim and barrels in the room are real-time 3D built from
+    Three.js primitives. There are no rigged 3D ape models &mdash; when those exist, they will stand here instead.
+  </div>
+
+  <section class="shelf">
+    <h2>The Figure Shelf</h2>
+    <p class="shelf-sub">The vinyl figure designs, up close.</p>
+    <div class="grid">
+      <div class="card">
+        <img src="img/funko-silverback.jpg" alt="Funko-style vinyl figure design of Silverback">
+        <div class="body">
+          <h3>Silverback</h3>
+          <p>Grey beard, backwards ApEd cap, purple leather jacket, toad pendant &mdash; and the little cigar, raised as always.</p>
+          <span class="tag">FIGURE DESIGN</span>
+        </div>
+      </div>
+      <div class="card">
+        <img src="img/funko-boilerplate.jpg" alt="Funko-style vinyl figure design of Boilerplate">
+        <div class="body">
+          <h3>Boilerplate</h3>
+          <p>Half brass, half ape. Riveted chest plate with the glowing core, amber lens eye, and a tumbler in the metal hand.</p>
+          <span class="tag">FIGURE DESIGN</span>
+        </div>
+      </div>
+      <div class="card">
+        <img src="img/funko-obsidian.jpg" alt="Funko-style vinyl figure design of Obsidian">
+        <div class="body">
+          <h3>Obsidian</h3>
+          <p>The quiet one. Green tweed flat cap, deep-red eyes, striped jacket, and the steel hip flask never far away.</p>
+          <span class="tag">FIGURE DESIGN</span>
+        </div>
+      </div>
+      <div class="card">
+        <img src="img/silverback-fullbody.jpg" alt="Full-body portrait art of Silverback standing in the lounge">
+        <div class="body">
+          <h3>Silverback, Full Length</h3>
+          <p>The host in full &mdash; the same portrait art that stands on the center turntable above, fireplace and all.</p>
+          <span class="tag">PORTRAIT ART</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>The ApEd Lounge &mdash; pull up a chair.</footer>
+</div>
+<script src="js/three.min.js"></script>
+<script>
+(function(){
+  var params = new URLSearchParams(location.search);
+  var container = document.getElementById('scene');
+  var fallbackMsg = document.getElementById('fallbackMsg');
+
+  var FIGURES = [
+    { name:'SILVERBACK', img:'img/silverback-fullbody.jpg', artW:1.45, artH:2.9, x:0,    z:0,
+      info:'The host. Full-body portrait art, center stand.' },
+    { name:'BOILERPLATE', img:'img/funko-boilerplate.jpg', artW:2.1, artH:2.1, x:-2.3, z:-0.35,
+      info:'Half brass, half ape. Vinyl figure art.' },
+    { name:'OBSIDIAN', img:'img/funko-obsidian.jpg', artW:2.1, artH:2.1, x:2.3, z:-0.35,
+      info:'The quiet one. Vinyl figure art.' }
+  ];
+
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias:true });
+  } catch(e) {
+    fallbackMsg.textContent = 'The 3D room could not start in this browser — the figure shelf below still shows every piece.';
+    return;
+  }
+  if (fallbackMsg) fallbackMsg.style.display = 'none';
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  container.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x140d06);
+  scene.fog = new THREE.Fog(0x140d06, 14, 30);
+
+  var camera = new THREE.PerspectiveCamera(42, 1.6, 0.1, 80);
+
+  /* ---------- lights: warm base, gentle key on the stands only ---------- */
+  scene.add(new THREE.HemisphereLight(0xffd9a0, 0x33200f, 0.85));
+  scene.add(new THREE.AmbientLight(0x60452a, 0.55));
+  var key = new THREE.SpotLight(0xffd9a8, 1.15);
+  key.position.set(0, 6.5, 4.8);
+  key.angle = 0.65; key.penumbra = 0.95; key.distance = 26;
+  key.target.position.set(0, 1.0, 0);
+  scene.add(key); scene.add(key.target);
+  var fill = new THREE.PointLight(0xffc98a, 0.35, 22);
+  fill.position.set(0, 2.6, 5.5); scene.add(fill);
+  [-3.4, 3.4].forEach(function(x){
+    var up = new THREE.PointLight(0xff9a3d, 0.75, 10);
+    up.position.set(x, 0.35, -2.55); scene.add(up);
+  });
+
+  /* ---------- canvas textures ---------- */
+  function canvasTex(w, h, draw, repX, repY){
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    var t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    if (repX) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX, repY); }
+    return t;
+  }
+  var floorTex = canvasTex(512, 512, function(g, w, h){
+    g.fillStyle = '#2a1a0c'; g.fillRect(0, 0, w, h);
+    var rows = 6;
+    for (var r = 0; r < rows; r++){
+      var y = r * h / rows;
+      g.fillStyle = (r % 2) ? '#2e1d0e' : '#261708';
+      g.fillRect(0, y, w, h / rows - 2);
+      for (var i = 0; i < 46; i++){
+        g.strokeStyle = 'rgba(0,0,0,' + (0.04 + Math.random() * 0.09) + ')';
+        g.lineWidth = 1 + Math.random() * 1.6;
+        var gy = y + Math.random() * (h / rows - 4);
+        g.beginPath(); g.moveTo(0, gy);
+        g.bezierCurveTo(w * .3, gy + 3, w * .7, gy - 3, w, gy);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, y + h / rows - 2, w, 2);
+    }
+  }, 7, 7);
+  var barrelTex = canvasTex(256, 256, function(g, w, h){
+    g.fillStyle = '#7a4e26'; g.fillRect(0, 0, w, h);
+    for (var i = 0; i < 60; i++){
+      g.strokeStyle = 'rgba(40,20,4,' + (0.08 + Math.random() * 0.16) + ')';
+      g.lineWidth = 1 + Math.random() * 2.4;
+      var x = Math.random() * w;
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (Math.random() * 8 - 4), h); g.stroke();
+    }
+    for (var s = 0; s < 5; s++){
+      g.fillStyle = 'rgba(30,15,2,.5)';
+      g.fillRect(s * w / 5, 0, 2, h);
+    }
+  }, 2, 1);
+  function plateTex(name){
+    return canvasTex(512, 128, function(g, w, h){
+      var grad = g.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#e6c568'); grad.addColorStop(.5, '#c9a227'); grad.addColorStop(1, '#9a7a22');
+      g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#5c4712'; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16);
+      g.fillStyle = '#2c1e0e';
+      g.font = '600 52px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(name.split('').join(' '), w / 2, h / 2 + 3);
+    });
+  }
+
+  /* ---------- materials ---------- */
+  var walnutDark  = new THREE.MeshStandardMaterial({ color:0x3a2410, roughness:.82, metalness:.05 });
+  var walnutMid   = new THREE.MeshStandardMaterial({ color:0x54371a, roughness:.78, metalness:.05 });
+  var brass       = new THREE.MeshStandardMaterial({ color:0xc9a227, roughness:.34, metalness:.85 });
+  var brassDark   = new THREE.MeshStandardMaterial({ color:0x8a6d1f, roughness:.45, metalness:.8 });
+  var iron        = new THREE.MeshStandardMaterial({ color:0x2b2b30, roughness:.55, metalness:.75 });
+  var barrelWood  = new THREE.MeshStandardMaterial({ map:barrelTex, roughness:.8, metalness:.04 });
+  var barrelLid   = new THREE.MeshStandardMaterial({ color:0x9a6a38, roughness:.75, metalness:.04 });
+
+  /* ---------- room ---------- */
+  var floor = new THREE.Mesh(new THREE.PlaneGeometry(44, 44),
+    new THREE.MeshStandardMaterial({ map:floorTex, roughness:.85, metalness:.04 }));
+  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+  var inlay = new THREE.Mesh(new THREE.TorusGeometry(4.7, 0.035, 10, 90), brassDark);
+  inlay.rotation.x = Math.PI / 2; inlay.position.y = 0.012; scene.add(inlay);
+
+  var wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 10),
+    new THREE.MeshStandardMaterial({ color:0x3a2412, roughness:.9 }));
+  wall.position.set(0, 5, -3.4); scene.add(wall);
+  for (var wx = -13.2; wx <= 13.3; wx += 2.2){
+    var trim = new THREE.Mesh(new THREE.BoxGeometry(0.1, 10, 0.06), walnutMid);
+    trim.position.set(wx, 5, -3.36); scene.add(trim);
+  }
+  var rail = new THREE.Mesh(new THREE.BoxGeometry(30, 0.14, 0.07), walnutMid);
+  rail.position.set(0, 1.05, -3.35); scene.add(rail);
+  var rail2 = new THREE.Mesh(new THREE.BoxGeometry(30, 0.1, 0.07), brassDark);
+  rail2.position.set(0, 3.6, -3.35); scene.add(rail2);
+  [-3.4, 3.4].forEach(function(x){
+    var sconce = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.08),
+      new THREE.MeshStandardMaterial({ color:0xffb85c, emissive:0xff9a3d, emissiveIntensity:1.6 }));
+    sconce.position.set(x, 2.6, -3.34); scene.add(sconce);
+  });
+
+  /* ---------- barrels ---------- */
+  function makeBarrel(x, z, s){
+    var pts = [];
+    [[0.0,0.0],[0.30,0.0],[0.355,0.12],[0.40,0.30],[0.425,0.45],[0.40,0.60],[0.355,0.78],[0.30,0.90],[0.0,0.90]]
+      .forEach(function(p){ pts.push(new THREE.Vector2(p[0], p[1])); });
+    var grp = new THREE.Group();
+    grp.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 26), barrelWood));
+    [[0.14, 0.368],[0.45, 0.438],[0.76, 0.368]].forEach(function(hoop){
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(hoop[1], 0.02, 8, 40), iron);
+      ring.rotation.x = Math.PI / 2; ring.position.y = hoop[0]; grp.add(ring);
+    });
+    var lid = new THREE.Mesh(new THREE.CircleGeometry(0.295, 26), barrelLid);
+    lid.rotation.x = -Math.PI / 2; lid.position.y = 0.905; grp.add(lid);
+    grp.position.set(x, 0, z); grp.scale.setScalar(s || 1);
+    scene.add(grp);
+  }
+  makeBarrel(-3.55, -1.7, 1);    makeBarrel(3.55, -1.7, 1);
+  makeBarrel(-4.15, -2.5, 0.82); makeBarrel(4.15, -2.5, 0.82);
+
+  /* ---------- stands ---------- */
+  var texLoader = new THREE.TextureLoader();
+  var stands = [];
+  FIGURES.forEach(function(f, idx){
+    var grp = new THREE.Group(); grp.position.set(f.x, 0, f.z);
+
+    var pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.74, 0.5, 30), walnutDark);
+    pedestal.position.y = 0.25; grp.add(pedestal);
+    var collar = new THREE.Mesh(new THREE.TorusGeometry(0.635, 0.035, 10, 44), brass);
+    collar.rotation.x = Math.PI / 2; collar.position.y = 0.5; grp.add(collar);
+
+    var plate = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.245),
+      new THREE.MeshBasicMaterial({ map:plateTex(f.name), toneMapped:false }));
+    plate.position.set(0, 0.29, 0.70); plate.rotation.x = -0.13; grp.add(plate);
+
+    var spinner = new THREE.Group(); grp.add(spinner);
+    var disc = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.07, 30), walnutMid);
+    disc.position.y = 0.545; spinner.add(disc);
+    var discTrim = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.022, 8, 44), brass);
+    discTrim.rotation.x = Math.PI / 2; discTrim.position.y = 0.575; spinner.add(discTrim);
+
+    var boardY = 0.58 + f.artH / 2 + 0.10;
+    var post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, boardY - 0.5, 12), brassDark);
+    post.position.set(0, (boardY + 0.55) / 2, -0.10); spinner.add(post);
+
+    var backBrass = new THREE.Mesh(new THREE.BoxGeometry(f.artW + 0.18, f.artH + 0.18, 0.035), brass);
+    backBrass.position.set(0, boardY, -0.055); spinner.add(backBrass);
+    var board = new THREE.Mesh(new THREE.BoxGeometry(f.artW + 0.09, f.artH + 0.09, 0.05), walnutDark);
+    board.position.set(0, boardY, -0.03); spinner.add(board);
+
+    var tex = texLoader.load(f.img);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    var art = new THREE.Mesh(new THREE.PlaneGeometry(f.artW, f.artH),
+      new THREE.MeshBasicMaterial({ map:tex, toneMapped:false }));
+    art.position.set(0, boardY, 0.005); spinner.add(art);
+
+    spinner.rotation.y = (idx === 0) ? 0 : (f.x < 0 ? 0.3 : -0.3);
+    scene.add(grp);
+    stands.push({ grp:grp, spinner:spinner, boardY:boardY, fig:f });
+  });
+
+  /* ---------- camera rig: spherical orbit around a movable target ---------- */
+  var cur = { target:new THREE.Vector3(0, 1.55, 0), radius:5.3, theta:0, phi:1.47 };
+  var goal = { target:cur.target.clone(), radius:cur.radius, theta:0, phi:1.47 };
+  var selected = -1;
+
+  function fitDistance(f){
+    var halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+    var vFit = (f.artH / 2 + 0.28) / Math.tan(halfFov);
+    var hFit = (f.artW / 2 + 0.28) / (Math.tan(halfFov) * camera.aspect);
+    return THREE.MathUtils.clamp(Math.max(vFit, hFit) * 1.06, 2.6, 8.5);
+  }
+  function goOverview(){
+    selected = -1;
+    goal.target.set(0, 1.55, 0); goal.theta = 0; goal.phi = 1.47;
+    goal.radius = camera.aspect < 1 ? 6.4 : 5.3;
+  }
+  function select(i, instant){
+    selected = i;
+    var s = stands[i];
+    goal.target.set(s.fig.x, s.boardY, s.fig.z);
+    goal.theta = 0; goal.phi = 1.5;
+    goal.radius = fitDistance(s.fig);
+    document.getElementById('infoName').textContent = s.fig.name;
+    document.getElementById('infoText').textContent = s.fig.info;
+    var btns = document.querySelectorAll('#selector button');
+    btns.forEach(function(b, bi){ b.classList.toggle('active', bi === i); });
+    if (instant){
+      cur.target.copy(goal.target); cur.radius = goal.radius;
+      cur.theta = goal.theta; cur.phi = goal.phi;
+    }
+  }
+  document.querySelectorAll('#selector button').forEach(function(b){
+    b.addEventListener('click', function(){ select(parseInt(b.dataset.sel, 10), false); });
+  });
+
+  var spinning = params.get('spin') !== '0';
+  var spinBtn = document.getElementById('spinBtn');
+  function syncSpin(){ spinBtn.textContent = spinning ? 'SPIN: ON' : 'SPIN: OFF'; }
+  spinBtn.addEventListener('click', function(){ spinning = !spinning; syncSpin(); });
+  syncSpin();
+
+  /* drag orbit + wheel zoom (writes into the goal; the loop eases toward it) */
+  var dragging = false, lastX = 0, lastY = 0;
+  container.addEventListener('pointerdown', function(e){ dragging = true; lastX = e.clientX; lastY = e.clientY; container.setPointerCapture(e.pointerId); });
+  container.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    goal.theta = THREE.MathUtils.clamp(goal.theta - (e.clientX - lastX) * 0.005, -1.05, 1.05);
+    goal.phi   = THREE.MathUtils.clamp(goal.phi   - (e.clientY - lastY) * 0.004, 0.95, 1.62);
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  container.addEventListener('pointerup', function(){ dragging = false; });
+  container.addEventListener('wheel', function(e){
+    e.preventDefault();
+    goal.radius = THREE.MathUtils.clamp(goal.radius + e.deltaY * 0.005, 2.4, 9.5);
+  }, { passive:false });
+
+  function resize(){
+    var w = container.clientWidth, h = container.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    if (selected >= 0) goal.radius = fitDistance(stands[selected].fig);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* initial framing: phones open on the host, close; wide screens get the whole room */
+  var startSel = params.get('sel');
+  if (startSel !== null && stands[parseInt(startSel, 10)]) {
+    select(parseInt(startSel, 10), true);
+  } else if (camera.aspect < 1) {
+    select(0, true);
+  } else {
+    cur.target.copy(goal.target);
+  }
+  if (params.get('theta')) { goal.theta = cur.theta = parseFloat(params.get('theta')); }
+
+  var clock = new THREE.Clock();
+  function tick(){
+    requestAnimationFrame(tick);
+    var dt = Math.min(clock.getDelta(), 0.05);
+    if (spinning) stands.forEach(function(s){ s.spinner.rotation.y += dt * 0.5; });
+    cur.target.lerp(goal.target, 0.08);
+    cur.radius += (goal.radius - cur.radius) * 0.08;
+    cur.theta  += (goal.theta  - cur.theta)  * 0.12;
+    cur.phi    += (goal.phi    - cur.phi)    * 0.12;
+    var sp = Math.sin(cur.phi), y = Math.cos(cur.phi);
+    camera.position.set(
+      cur.target.x + cur.radius * sp * Math.sin(cur.theta),
+      cur.target.y + cur.radius * y,
+      cur.target.z + cur.radius * sp * Math.cos(cur.theta)
+    );
+    camera.lookAt(cur.target);
+    renderer.render(scene, camera);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>
